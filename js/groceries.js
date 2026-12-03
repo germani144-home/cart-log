@@ -12,8 +12,9 @@ function submitNewItem() {
   else addToGroceryList({ da: rest[0].toUpperCase() + rest.slice(1), en: '', cat: 'andet' }, typed, true);
   showSuggestions();
 }
-const nameHtml = (da, en) =>
+const nameHtml = (da, en, note) =>
   `<b class="da">${esc(da)}</b>` +
+  (note ? `<span class="gnote">${esc(note)}</span>` : '') +
   (en && anyEqual(searchForms(en), searchForms(da)) === false ? `<span class="en">${esc(en)}</span>` : '');
 const categoryLabel = (id) => {
   const c = categoryInfo(id);
@@ -58,6 +59,8 @@ function openItemDialog(s) {
   };
   $('#cdDa').value = s.da || '';
   $('#cdEn').value = s.en || '';
+  $('#cdNote').value = s.note || '';
+  $('#cdNoteBox').hidden = s.mode !== 'edit'; // a note belongs to an item on the list
   $('#cdAmt').value = formatAmount(s.amt ?? 1);
   $('#cdNewDa').value = '';
   $('#cdNewEn').value = '';
@@ -179,7 +182,9 @@ $('#cdSave').onclick = () => {
     if (it) {
       const cid = itemKey(da),
         prev = catalog[cid];
-      saveItem(withAmount({ ...it, cid, da, en, cat }, amt, unit));
+      const note = $('#cdNote').value.trim().replace(/\s+/g, ' ').slice(0, NOTE_ITEM_MAX),
+        { note: _old, ...rest } = it;
+      saveItem(withAmount({ ...rest, cid, da, en, cat, ...(note ? { note } : {}) }, amt, unit));
       saveCatalogEntry({ id: cid, da, en, cat, amt, unit, n: prev ? prev.n : 1, at: Date.now() });
     }
   }
@@ -209,7 +214,7 @@ function itemRowHtml(it) {
     : `<div class="step"><button class="sb" data-qm="${esc(it.id)}" aria-label="Less">−</button><button class="qv" data-e="${esc(it.id)}" aria-label="Edit amount"><b>${formatAmount(amt)}</b><small>${esc(unit)}</small></button><button class="sb" data-qp="${esc(it.id)}" aria-label="More">+</button></div>`;
   return `<div class="item ${it.done ? 'done' : ''}" style="${categoryStyle(it.cat || 'andet')}">
     <button class="chk" data-t="${esc(it.id)}" aria-label="Toggle">${it.done ? '✓' : ''}</button>
-    <div class="txt" data-e="${esc(it.id)}">${nameHtml(itemName(it), it.en)}</div>
+    <div class="txt" data-e="${esc(it.id)}">${nameHtml(itemName(it), it.en, it.note)}</div>
     ${ctl}
     <button class="x" data-d="${esc(it.id)}" aria-label="Delete">✕</button></div>`;
 }
@@ -300,6 +305,7 @@ document.addEventListener('click', (e) => {
         amt: q.amt,
         unit: q.unit,
         cat: it.cat || '',
+        note: it.note || '',
       });
     }
   } else if (D.un) {

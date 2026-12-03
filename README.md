@@ -14,6 +14,7 @@ Live: https://germani144-home.github.io/cart-log/ (the repo kept its original na
 - One-off buys: the edit screen of an item you added yourself has **Forget item** at the top, which removes it from the list and from the saved database so it stops being suggested. ("Remove from list" keeps it saved. Built-in items can't be forgotten.)
 - List grouped by category, each with its own colour; new categories get a colour picker.
 - Each row shows the Danish name in bold with the English name on the line under it.
+- **Note** on an item, e.g. a size or brand ("Size 6" on diapers): tap the item and fill in Note (up to 20 characters). It shows as a small tag after the name, on both phones. It's for this shopping trip only: it isn't saved to the item database, and an item added again after it was bought starts without one.
 - Amount and unit per item (pcs, g, kg, ml, dl, l, pack, can, bottle, bunch) with one-tap − / + right on the row.
 - Tick items into "In the cart", clear them all when you're done shopping.
 
@@ -92,7 +93,7 @@ The `js/` files are ordinary scripts, loaded in the order above, so a name defin
 Everything for one list lives under its code:
 
 ```
-lists/{code}/items     grocery items (name, category, amount, unit, done)
+lists/{code}/items     grocery items (name, category, amount, unit, done, note: optional tag for this trip)
 lists/{code}/catalog   items added by the household, shared across the list
 lists/{code}/cats      custom categories and their colours
 lists/{code}/todos     to-dos (text, url: the link if it has one, order, done, head: true for headings, list: absent for Home, else the list's id)

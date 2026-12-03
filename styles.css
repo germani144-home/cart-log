@@ -325,6 +325,26 @@ input {
   word-break: break-word;
   cursor: pointer;
 }
+/* a grocery item's note (a size, a brand…): a small tag after the Danish name */
+.gnote {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 1px;
+  background: color-mix(in srgb, var(--tx) 10%, transparent);
+  color: var(--tx);
+  white-space: nowrap;
+}
+.item.done .gnote {
+  opacity: 0.7;
+}
+#cdNoteBox .lbl .mu {
+  font-weight: 400;
+}
 /* grocery rows: the English name sits on its own line under the Danish one */
 .item .txt .en {
   display: block;

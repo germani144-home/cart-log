@@ -184,5 +184,6 @@ function addToGroceryList(e, typed, setDef) {
   });
   const inCart = items.find((i) => i.done && itemId(i) === cid);
   const base = { cid, da: e.da, en: e.en || '', cat: e.cat, done: false, ts: Date.now() };
-  saveItem(withAmount(inCart ? { ...inCart, ...base } : { id: newId(), ...base }, amt, unit));
+  const { note: _tripNote, ...fromCart } = inCart || {}; // a note is for one shopping trip only
+  saveItem(withAmount(inCart ? { ...fromCart, ...base } : { id: newId(), ...base }, amt, unit));
 }

@@ -319,3 +319,10 @@ test('notes: a list document may be a note with its text, which survives export 
   expect(L.validateExport(file([{ ...note, type: 'board' }])).errors[0]).toContain('must be "note"');
   expect(L.validateExport(file([{ ...note, body: 'x'.repeat(L.NOTE_MAX + 1) }])).errors[0]).toContain('max 20000');
 });
+
+test('a grocery item may carry a short note, at most 20 characters', () => {
+  const file = (items) => ({ format: L.EXP_FORMAT, version: L.EXP_VERSION, shared: { items }, private: null });
+  const it = { id: 'i1', da: 'Bleer', cat: 'baby', done: false, ts: 1, note: 'Size 6' };
+  expect(L.validateExport(file([it])).data.shared.items[0].note).toBe('Size 6');
+  expect(L.validateExport(file([{ ...it, note: 'x'.repeat(21) }])).errors[0]).toContain('max 20');
+});

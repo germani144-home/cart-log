@@ -136,3 +136,36 @@ test('the manager lists your own items and categories and can remove them', asyn
   await a.tap('#mgrList [data-md]');
   await expect.poll(() => catalog(cloud).length).toBe(0);
 });
+
+test('a note on an item (e.g. a size) shows as a tag on both phones and is gone the next time it is added', async ({
+  phone,
+  cloud,
+}) => {
+  const a = await phone();
+  const b = await phone({ device: 'iPhone 13' });
+  await addItem(a, 'bleer');
+  await a.tap('#todo .item .txt');
+  await expect(a.locator('#cdNoteBox')).toBeVisible();
+  await expect(a.locator('#cdNote')).toHaveAttribute('maxlength', '20');
+  await a.fill('#cdNote', '  Size   6 ');
+  await a.tap('#cdSave');
+  await expect.poll(() => items(cloud)[0]?.note).toBe('Size 6');
+  await expect(b.locator('#todo .item .gnote')).toHaveText('Size 6');
+  expect(await groceryNames(b)).toEqual(['Bleer']); // the name itself is unchanged
+  // emptying the field removes it
+  await a.tap('#todo .item .txt');
+  await expect(a.locator('#cdNote')).toHaveValue('Size 6');
+  await a.fill('#cdNote', '');
+  await a.tap('#cdSave');
+  await expect.poll(() => 'note' in items(cloud)[0]).toBe(false);
+  // a note is for this shopping trip: bought, then added again, it starts without one
+  await a.tap('#todo .item .txt');
+  await a.fill('#cdNote', 'Size 6');
+  await a.tap('#cdSave');
+  await a.tap('#todo .chk');
+  await expect(a.locator('#done .item .gnote')).toHaveText('Size 6'); // still shown in the cart
+  await addItem(a, 'bleer');
+  await expect.poll(() => items(cloud)[0]).toMatchObject({ done: false });
+  expect('note' in items(cloud)[0]).toBe(false);
+  await expect(a.locator('#todo .item .gnote')).toHaveCount(0);
+});

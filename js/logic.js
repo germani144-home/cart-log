@@ -395,6 +395,8 @@ function listAsText(title, open) {
 
 /** A note's text is kept on its list document, so it has a cap well under Firestore's 1 MB per document. */
 const NOTE_MAX = 20000;
+/** A grocery item's note (a size, a brand…): a short tag for this shopping trip only. */
+const NOTE_ITEM_MAX = 20;
 const EXP_FORMAT = 'home-log-export',
   EXP_VERSION = 1;
 /** Field checks: each returns true, or a short reason the value is wrong. */
@@ -441,6 +443,7 @@ const SPEC = {
     ts: V.ts,
     amt: V.amt,
     unit: V.unit,
+    note: V.str(NOTE_ITEM_MAX),
   },
   catalog: {
     id: V.id,
@@ -636,6 +639,7 @@ const versionFromServiceWorker = (text) => (/PREFIX\s*\+\s*'([\d.]+)'/.exec(text
 if (typeof module === 'object' && module.exports)
   module.exports = {
     NOTE_MAX,
+    NOTE_ITEM_MAX,
     listAsText,
     normalizeListCode,
     itemKey,

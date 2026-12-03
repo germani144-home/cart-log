@@ -43,7 +43,7 @@
     <div id="main" hidden>
       <header>
         <h1 class="brand">
-          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.2</span>
+          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.3</span>
         </h1>
         <!-- version: bump together with the cache name in sw.js -->
         <div>
@@ -163,6 +163,10 @@
       <input id="cdDa" autocomplete="off" spellcheck="false" />
       <div class="lbl">English name (optional)</div>
       <input id="cdEn" autocomplete="off" spellcheck="false" />
+      <div id="cdNoteBox">
+        <div class="lbl">Note <span class="mu">(just this time, e.g. a size or brand)</span></div>
+        <input id="cdNote" autocomplete="off" maxlength="20" placeholder="e.g. Size 6" enterkeyhint="done" />
+      </div>
       <div class="lbl">Amount</div>
       <div class="qrow">
         <button id="qMinus" class="sec" type="button" aria-label="Less">−</button>
