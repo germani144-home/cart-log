@@ -525,6 +525,7 @@ function openListDialog(l) {
   $('#tlKindBox').hidden = !!l;
   $('#tlTypeBox').hidden = !!l; // the type is chosen once, when it's made
   $('#tlDel').hidden = !l || l.id === 'main';
+  $('#tlToNote').hidden = !l || l.id === 'main' || isNote(l); // one way only: a note doesn't turn back into a list
   $('#tlDel').textContent = l && isNote(l) ? 'Delete note' : 'Delete list and its to-dos';
   drawListDialog();
   $('#tlDlg').showModal();
@@ -636,6 +637,27 @@ $('#tlName').addEventListener('keydown', (e) => {
   }
 });
 $('#tlCancel').onclick = () => $('#tlDlg').close();
+// A list becomes a note: its open to-dos become the note's text, done ones are dropped, and its to-dos are removed.
+$('#tlToNote').onclick = () => {
+  const l = todoListById(listDialog.id),
+    old = l && (l.priv ? privateMeta : listMeta)[l.id];
+  if (!old || isNote(old)) return;
+  const mine = (l.priv ? privateTodos : todos).filter((t) => t.list === l.id),
+    open = mine.filter((t) => !t.done).sort(compareTodoOrder),
+    done = mine.length - open.length;
+  if (
+    !confirm(
+      `Turn "${l.name}" into a note?\n\nIts to-dos become lines of text` +
+        (done ? ` (the ${done} done one${done > 1 ? 's are' : ' is'} left out)` : '') +
+        `. A note can't be turned back into a list.`,
+    )
+  )
+    return;
+  writeListMeta({ ...old, type: 'note', body: listAsNoteBody(open).slice(0, NOTE_MAX) }, l.priv);
+  mine.forEach((t) => removeTodo(t.id));
+  $('#tlDlg').close();
+  renderTodos();
+};
 $('#tlDel').onclick = () => {
   const l = todoListById(listDialog.id);
   if (!l || l.id === 'main') return;

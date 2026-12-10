@@ -570,3 +570,44 @@ test('a private note stays under this phone’s own code', async ({ phone, cloud
   expect(key.startsWith(`lists/${LIST}/`)).toBe(false);
   await expect.poll(() => cloud.docs[key].body).toBe('Door 1234');
 });
+
+test('a list turns into a note: open to-dos become its text, done ones are dropped, on both phones', async ({
+  phone,
+  cloud,
+}) => {
+  const a = await phone();
+  const b = await phone({ device: 'iPhone 13' });
+  await tab(a, 'todos');
+  await tab(b, 'todos');
+  // Home and notes have no such button
+  await a.tap('#tlChips .chip.on');
+  await expect(a.locator('#tlToNote')).toBeHidden();
+  await a.tap('#tlCancel');
+  await a.tap('#tlChips [data-tl="+"]');
+  await a.fill('#tlName', 'Wishlist');
+  await a.tap('#tlDlg [data-tk="shared"]');
+  await a.tap('#tlSave');
+  for (const t of ['Socks', 'Shelf: https://ikea.com/x', 'Old thing']) await addTodo(a, t);
+  await a.tap('#tdNew');
+  await a.tap('#tdHeadBtn');
+  await addTodo(a, 'Books');
+  await addTodo(a, 'Dune');
+  await a.tap('#tdOpen .td:has-text("Old thing") .tchk');
+  await expect.poll(() => shared(cloud).filter((t) => t.list).length).toBe(5);
+
+  await a.tap('#tlChips .chip.on');
+  await expect(a.locator('#tlToNote')).toBeVisible();
+  a.answers.push(true);
+  await a.tap('#tlToNote');
+  expect(a.dialogs.pop()).toBe(
+    'Turn "Wishlist" into a note?\n\nIts to-dos become lines of text (the 1 done one is left out). A note can\'t be turned back into a list.',
+  );
+  await expect(a.locator('#tdNote')).toHaveValue('- Socks\n- Shelf: https://ikea.com/x\n\nBooks\n- Dune');
+  await expect.poll(() => meta(cloud).find((m) => m.name === 'Wishlist')).toMatchObject({ type: 'note' });
+  expect(shared(cloud).filter((t) => t.list)).toEqual([]);
+  await b.tap('#tlChips .chip >> text=Wishlist');
+  await expect(b.locator('#tdNote')).toHaveValue('- Socks\n- Shelf: https://ikea.com/x\n\nBooks\n- Dune');
+  // a note can't go back
+  await a.tap('#tlChips .chip.on');
+  await expect(a.locator('#tlToNote')).toBeHidden();
+});

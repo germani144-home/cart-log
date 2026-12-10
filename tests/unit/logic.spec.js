@@ -326,3 +326,16 @@ test('a grocery item may carry a short note, at most 20 characters', () => {
   expect(L.validateExport(file([it])).data.shared.items[0].note).toBe('Size 6');
   expect(L.validateExport(file([{ ...it, note: 'x'.repeat(21) }])).errors[0]).toContain('max 20');
 });
+
+test('a list as the text of a note: "- item" lines, headings after a blank line, links with their address', () => {
+  expect(
+    L.listAsNoteBody([
+      { text: 'Socks' },
+      { text: 'Shelf', url: 'https://ikea.com/x' },
+      { text: 'Books', head: true },
+      { text: 'Dune' },
+    ]),
+  ).toBe('- Socks\n- Shelf: https://ikea.com/x\n\nBooks\n- Dune');
+  expect(L.listAsNoteBody([{ text: 'Kitchen', head: true }, { text: 'Tap' }])).toBe('Kitchen\n- Tap');
+  expect(L.listAsNoteBody([])).toBe('');
+});

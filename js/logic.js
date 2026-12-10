@@ -372,6 +372,22 @@ function linkSegments(text) {
   return out;
 }
 
+/** A to-do list's open to-dos as the text of a note: '- item' lines, headings on their own line after a blank one,
+ *  links as 'text: address' (see listAsText). */
+function listAsNoteBody(open) {
+  const lines = [];
+  for (const t of open) {
+    if (t.head) {
+      if (lines.length) lines.push('');
+      lines.push(t.text);
+      continue;
+    }
+    const url = t.url && safeUrl(t.url);
+    lines.push('- ' + (url ? (t.text === shortUrl(url) ? url : `${t.text}: ${url}`) : t.text));
+  }
+  return lines.join('\n');
+}
+
 /** A to-do list as plain text to share or paste: the title, then '• item' lines; headings start a new block, and a
  *  link item shows its text and the address (just the address when the text is only its short form). */
 function listAsText(title, open) {
@@ -638,6 +654,7 @@ const versionFromServiceWorker = (text) => (/PREFIX\s*\+\s*'([\d.]+)'/.exec(text
 
 if (typeof module === 'object' && module.exports)
   module.exports = {
+    listAsNoteBody,
     NOTE_MAX,
     NOTE_ITEM_MAX,
     listAsText,
