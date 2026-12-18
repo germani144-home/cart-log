@@ -79,7 +79,7 @@ test('export → replace → export gives the same data, and the other phone fol
   await expect(a.locator('#ioGo')).toHaveText('Replace…');
   a.answers.push(false); // cancel at the second confirmation: nothing changes
   await a.tap('#ioGo');
-  expect(a.dialogs.pop()).toContain('Replace everything in this shared list with the file?');
+  expect(a.dialogs.pop()).toContain('Replace the ticked parts of this list with the file?');
   expect(cloud.list(`lists/${LIST}/todos`).some((t) => t.text.startsWith('Extra'))).toBe(true);
   a.answers.push(true);
   await a.tap('#ioGo');
@@ -199,4 +199,72 @@ test('an old export with missing sections and fields still imports; imported tex
   await tab(a, 'recipes');
   await expect(a.locator('#dsList img')).toHaveCount(0);
   await expect(a.locator('#dsList')).toContainText('<img src=x onerror=alert(1)>');
+});
+
+test('import only what is ticked: a new phone on its own list takes just the recipes from an export', async ({
+  phone,
+  cloud,
+}) => {
+  const a = await phone();
+  await seed(a);
+  const file = JSON.parse((await exportFile(a)).text);
+  // one of the recipes uses an item of its own, in a category of its own
+  file.shared.catalog.push({
+    id: 'saffranstråde',
+    da: 'Saffranstråde',
+    en: '',
+    cat: 'c_krydderiskab',
+    amt: 2,
+    unit: 'g',
+    n: 1,
+    at: 1,
+  });
+  file.shared.cats.push({ id: 'c_krydderiskab', da: 'Krydderiskab', en: 'Spices', color: '#aa5500' });
+  file.shared.dishes.push({
+    id: 'dpaella',
+    name: 'Paella',
+    serves: 2,
+    ingredients: [{ cid: 'saffranstråde', da: 'Saffranstråde', en: '', amt: 2, unit: 'g' }],
+    ts: 1,
+  });
+  // someone else's phone, on a list of its own
+  const m = await phone({ list: 'MOMLIST', device: 'iPhone 13' });
+  await addItem(m, 'æbler');
+  await importFile(m, file);
+  await expect(m.locator('#ioDlg')).toBeVisible();
+  const boxes = m.locator('#ioCounts [data-ic]');
+  await expect(boxes).toHaveCount(6); // no private code on this phone: private parts aren't offered
+  for (const k of ['items', 'catalog', 'cats', 'todos', 'meta']) await m.locator(`[data-ic="shared:${k}"]`).uncheck();
+  await expect(m.locator('#ioCounts')).toContainText("Also adds what these need, if it's missing here:");
+  await expect(m.locator('#ioCounts')).toContainText('1 category');
+  await m.tap('#ioDlg [data-im="replace"]'); // even replace leaves unticked parts alone
+  m.answers.push(true);
+  await m.tap('#ioGo');
+  await expect.poll(() => cloud.list('lists/MOMLIST/dishes').length).toBe(file.shared.dishes.length);
+  expect(m.dialogs.slice(-2)).toEqual([
+    "Replace the ticked parts of this list with the file? This changes the list on every phone that uses it and can't be undone. (Tip: export first.)",
+    'Replaced: the ticked parts now match the file.',
+  ]);
+  expect(cloud.list('lists/MOMLIST/items').map((i) => i.da)).toEqual(['Æbler']);
+  // the recipe's own item and its category came along; the exporter's other items didn't
+  const cat = cloud.list('lists/MOMLIST/catalog');
+  expect(cat.find((c) => c.id === 'saffranstråde')).toMatchObject({ cat: 'c_krydderiskab' });
+  expect(cat.some((c) => c.id === 'saffran')).toBe(false);
+  expect(cat.some((c) => c.id === 'æbler')).toBe(true); // her own stays
+  expect(cloud.list('lists/MOMLIST/cats').map((c) => c.id)).toEqual(['c_krydderiskab']);
+  // and the dish puts it in the right section of her grocery list
+  await tab(m, 'recipes');
+  await m.locator('#dsList .ds', { hasText: 'Paella' }).locator('.tdt').tap();
+  await m.tap('#dsToList');
+  await m.tap('#ppGo');
+  await expect
+    .poll(() => cloud.list('lists/MOMLIST/items').find((i) => i.da === 'Saffranstråde')?.cat)
+    .toBe('c_krydderiskab');
+  expect(cloud.list('lists/MOMLIST/todos')).toEqual([]);
+  expect(cloud.list('lists/MOMLIST/meta')).toEqual([]);
+  // nothing ticked: nothing to import
+  await importFile(m, file);
+  for (const k of ['items', 'catalog', 'cats', 'todos', 'dishes', 'meta'])
+    await m.locator(`[data-ic="shared:${k}"]`).uncheck();
+  await expect(m.locator('#ioGo')).toBeDisabled();
 });

@@ -642,6 +642,33 @@ function planImport(current, incoming, mode) {
 }
 
 /** For the import preview: how many documents the file has, and how many of them aren't here yet. */
+/**
+ * Only the parts of a checked export that were ticked for import: `pick` holds keys like 'shared:dishes' or
+ * 'private:todos'. Collections not picked are left out entirely, so importing (even with replace) never touches them.
+ * `extra` is what the ticked parts need from unticked ones, to be added only where missing (merge): recipes bring the
+ * file's own items their ingredients use, and items bring their categories.
+ */
+function pickImportSections(data, pick) {
+  const part = (where) => {
+    if (!data[where]) return null;
+    const out = {};
+    for (const [c, docs] of Object.entries(data[where])) if (pick.has(`${where}:${c}`)) out[c] = docs;
+    return out;
+  };
+  const shared = part('shared') || {},
+    src = data.shared || {},
+    extra = { catalog: [], cats: [] };
+  if (shared.dishes && !shared.catalog) {
+    const used = new Set(shared.dishes.flatMap((d) => (d.ingredients || []).map((g) => g && g.cid)));
+    extra.catalog = (src.catalog || []).filter((c) => used.has(c.id));
+  }
+  if (!shared.cats) {
+    const used = new Set([...(shared.catalog || []), ...extra.catalog, ...(shared.items || [])].map((x) => x.cat));
+    extra.cats = (src.cats || []).filter((c) => used.has(c.id));
+  }
+  return { shared, private: part('private'), extra };
+}
+
 function importCounts(current, incoming) {
   const have = new Set(current.map((d) => d.id));
   return { n: incoming.length, fresh: incoming.filter((d) => !have.has(d.id)).length };
@@ -720,5 +747,6 @@ if (typeof module === 'object' && module.exports)
     exportFileName,
     planImport,
     importCounts,
+    pickImportSections,
     versionFromServiceWorker,
   };

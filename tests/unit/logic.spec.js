@@ -339,3 +339,43 @@ test('a list as the text of a note: "- item" lines, headings after a blank line,
   expect(L.listAsNoteBody([{ text: 'Kitchen', head: true }, { text: 'Tap' }])).toBe('Kitchen\n- Tap');
   expect(L.listAsNoteBody([])).toBe('');
 });
+
+test('import picks only the ticked parts of an export; the rest is left out', () => {
+  const data = { shared: { items: [1], dishes: [2], todos: [3] }, private: { todos: [4], meta: [5] } };
+  const pick = (d, keys) => L.pickImportSections(d, new Set(keys));
+  expect(pick(data, ['shared:todos'])).toMatchObject({ shared: { todos: [3] }, private: {} });
+  expect(pick(data, ['shared:todos', 'private:meta'])).toMatchObject({
+    shared: { todos: [3] },
+    private: { meta: [5] },
+  });
+  expect(pick({ shared: { items: [] }, private: null }, ['shared:items'])).toMatchObject({
+    shared: { items: [] },
+    private: null,
+  });
+});
+
+test('recipes bring the items and categories they use; nothing else comes along', () => {
+  const data = {
+    shared: {
+      dishes: [{ id: 'd1', name: 'Paella', ingredients: [{ cid: 'saffran' }, { cid: 'ris' }] }],
+      catalog: [
+        { id: 'saffran', da: 'Saffran', cat: 'c_krydderi' },
+        { id: 'pesto', da: 'Pesto', cat: 'c_glas' },
+      ],
+      cats: [
+        { id: 'c_krydderi', da: 'Krydderi' },
+        { id: 'c_glas', da: 'Glas' },
+      ],
+      items: [{ id: 'i1', da: 'Pesto', cat: 'c_glas' }],
+    },
+    private: null,
+  };
+  const only = L.pickImportSections(data, new Set(['shared:dishes']));
+  expect(only.shared).toEqual({ dishes: data.shared.dishes });
+  expect(only.extra).toEqual({ catalog: [data.shared.catalog[0]], cats: [data.shared.cats[0]] });
+  // ticking the items themselves: no extra items, but their categories still come along
+  const withCatalog = L.pickImportSections(data, new Set(['shared:dishes', 'shared:catalog']));
+  expect(withCatalog.extra).toEqual({ catalog: [], cats: data.shared.cats });
+  // categories ticked: nothing extra
+  expect(L.pickImportSections(data, new Set(['shared:dishes', 'shared:cats'])).extra.cats).toEqual([]);
+});

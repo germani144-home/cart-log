@@ -98,7 +98,7 @@ function exportData() {
   }, 2000);
 }
 $('#expBtn').onclick = exportData;
-let pendingImport = null; // {data, mode, name}
+let pendingImport = null; // {data, mode, name, pick: Set of 'shared:items'-style keys to import}
 $('#impBtn').onclick = () => {
   $('#impFile').value = '';
   $('#impFile').click();
@@ -121,6 +121,10 @@ $('#impFile').addEventListener('change', async () => {
   pendingImport = {
     data: r.data,
     mode: 'merge',
+    pick: new Set([
+      ...SHARED_COLLECTIONS.map((c) => `shared:${c}`),
+      ...(r.data.private ? PRIVATE_COLLECTIONS.map((c) => `private:${c}`) : []),
+    ]),
     name: f.name,
     at: typeof raw.exportedAt === 'string' ? raw.exportedAt : '',
     ver: typeof raw.appVersion === 'string' ? raw.appVersion : '',
@@ -136,37 +140,61 @@ const IMPORT_LABELS = {
   cats: 'Your categories',
   todos: 'To-dos and headings',
   dishes: 'Recipes',
-  meta: 'List settings',
+  meta: 'Extra lists, notes and titles',
 };
 const previewCounts = (priv, c, list) => importCounts(collectionStore(priv)[c].get(), list);
 function drawImportPreview() {
   const { data } = pendingImport,
-    row = (label, st) =>
-      `<div class="ioc"><span>${esc(label)}</span><span class="mu">${st.n}${pendingImport.mode === 'merge' ? ` (${st.fresh} new)` : ''}</span></div>`;
+    row = (key, label, st) =>
+      `<label class="ioc"><span><input type="checkbox" data-ic="${esc(key)}"${pendingImport.pick.has(key) ? ' checked' : ''} /> ${esc(label)}</span><span class="mu">${st.n}${pendingImport.mode === 'merge' ? ` (${st.fresh} new)` : ''}</span></label>`;
   const at = pendingImport.at ? new Date(pendingImport.at) : null;
   $('#ioInfo').textContent =
     `${pendingImport.name}${at && !isNaN(at) ? ` · exported ${at.toLocaleString()}` : ''}${pendingImport.ver ? ` · ${pendingImport.ver}` : ''}`;
   let h =
-    `<div class="lbl" style="margin-top:4px">This shared list</div>` +
-    SHARED_COLLECTIONS.map((c) => row(IMPORT_LABELS[c], previewCounts(false, c, data.shared[c]))).join('');
+    `<div class="lbl" style="margin-top:4px">What to import · this shared list</div>` +
+    SHARED_COLLECTIONS.map((c) => row(`shared:${c}`, IMPORT_LABELS[c], previewCounts(false, c, data.shared[c]))).join(
+      '',
+    );
   if (data.private) {
     h += `<div class="lbl">Private lists (this phone)</div>`;
     h += privateCode
       ? PRIVATE_COLLECTIONS.map((c) =>
-          row(c === 'todos' ? 'Private to-dos and headings' : 'Private lists', previewCounts(true, c, data.private[c])),
+          row(
+            `private:${c}`,
+            c === 'todos' ? 'Private to-dos and headings' : 'Private lists and notes',
+            previewCounts(true, c, data.private[c]),
+          ),
         ).join('')
       : `<div class="mu" style="font-size:13px">This phone has no private code yet, so private to-dos are skipped. Make a private list first, then import again.</div>`;
   }
+  const { extra } = pickImportSections(pendingImport.data, pendingImport.pick);
+  if (extra.catalog.length || extra.cats.length)
+    h += `<div class="mu" style="font-size:13px;margin-top:6px">Also adds what these need, if it's missing here: ${[
+      extra.catalog.length && `${extra.catalog.length} item${extra.catalog.length > 1 ? 's' : ''}`,
+      extra.cats.length && `${extra.cats.length} categor${extra.cats.length > 1 ? 'ies' : 'y'}`,
+    ]
+      .filter(Boolean)
+      .join(' and ')}.</div>`;
   $('#ioCounts').innerHTML = h;
   document
     .querySelectorAll('#ioDlg [data-im]')
     .forEach((b) => b.classList.toggle('sel', b.dataset.im === pendingImport.mode));
   $('#ioHint').textContent =
     pendingImport.mode === 'merge'
-      ? "Adds entries that aren't here yet. Everything already here is kept as it is (matched by id)."
-      : "Deletes everything in this shared list (and this phone's private lists, if the file has them) and restores the file. Every phone on this list sees the change.";
+      ? "Adds the ticked entries that aren't here yet. Everything already here is kept as it is (matched by id)."
+      : 'Deletes what is here for each ticked part and restores it from the file; unticked parts stay as they are. Every phone on this list sees the change.';
   $('#ioGo').textContent = pendingImport.mode === 'merge' ? 'Import' : 'Replace…';
+  $('#ioGo').disabled = !pickedForImport().length;
 }
+const pickedForImport = () =>
+  [...pendingImport.pick].filter((k) => k.startsWith('shared:') || (pendingImport.data.private && privateCode));
+$('#ioCounts').addEventListener('change', (e) => {
+  const k = e.target.dataset.ic;
+  if (!k || !pendingImport) return;
+  if (e.target.checked) pendingImport.pick.add(k);
+  else pendingImport.pick.delete(k);
+  drawImportPreview();
+});
 $('#ioDlg').addEventListener('click', (e) => {
   const b = e.target.closest('[data-im]');
   if (b) {
@@ -179,18 +207,21 @@ $('#ioCancel').onclick = () => {
   $('#ioDlg').close();
 };
 function applyImport(data, mode) {
-  const run = (priv, cols, sec) => {
+  const run = (priv, cols, sec, how = mode) => {
     const st = collectionStore(priv),
       w = priv ? writePrivate : writeShared,
       rm = priv ? deletePrivate : deleteShared;
     for (const c of cols) {
-      const plan = planImport(st[c].get(), sec[c] || [], mode);
+      if (!(c in sec)) continue; // not ticked: left exactly as it is
+      const plan = planImport(st[c].get(), sec[c] || [], how);
       plan.remove.forEach((id) => rm(c, id));
       plan.write.forEach((d) => w(c, d));
       st[c].set(plan.next);
     }
   };
   run(false, SHARED_COLLECTIONS, data.shared);
+  // what the ticked parts need (a recipe's own items, an item's category): added only if missing here
+  if (data.extra) run(false, ['catalog', 'cats'], data.extra, 'merge');
   if (data.private && privateCode) run(true, PRIVATE_COLLECTIONS, data.private);
 }
 $('#ioGo').onclick = () => {
@@ -198,19 +229,19 @@ $('#ioGo').onclick = () => {
   if (
     pendingImport.mode === 'replace' &&
     !confirm(
-      "Replace everything in this shared list with the file? This changes the list on every phone that uses it and can't be undone. (Tip: export first.)",
+      "Replace the ticked parts of this list with the file? This changes the list on every phone that uses it and can't be undone. (Tip: export first.)",
     )
   )
     return;
   const mode = pendingImport.mode;
-  applyImport(pendingImport.data, mode);
+  applyImport(pickImportSections(pendingImport.data, pendingImport.pick), mode);
   pendingImport = null;
   $('#ioDlg').close();
   render();
   alert(
     mode === 'merge'
       ? 'Imported: entries that were missing have been added.'
-      : 'Replaced: the list now matches the file.',
+      : 'Replaced: the ticked parts now match the file.',
   );
 };
 $('#shareBtn').onclick = () =>
