@@ -4,8 +4,81 @@ const inviteLink = () => location.origin + location.pathname + '?list=' + listCo
 const isInstalledApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 // in the browser, keep ?list=CODE in the address so adding to the home screen (iPhone) takes the list along
 function keepCodeInUrl() {
-  history.replaceState(null, '', location.pathname + (listCode && !isInstalledApp() ? '?list=' + listCode : ''));
+  // in the browser the address keeps what this phone needs, so an iPhone home-screen app added from it starts the same
+  const q = localOnly
+    ? load('cl_localKey', '')
+      ? '?local=' + load('cl_localKey', '')
+      : ''
+    : listCode
+      ? '?list=' + listCode
+      : '';
+  history.replaceState(null, '', location.pathname + (q && !isInstalledApp() ? q : ''));
 }
+
+// ---------- phone-only mode ----------
+async function sha256Hex(text) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+/** a ?local=KEY link: if KEY is one of ours, this phone switches to phone-only mode (asks first if it has a list) */
+async function tryPhoneOnly(key) {
+  if (!key || (localOnly && load('cl_localKey', '') === key)) return;
+  let h = '';
+  try {
+    h = await sha256Hex(key);
+  } catch {}
+  if (!LOCAL_KEY_HASHES.includes(h)) return; // not a key of ours: nothing happens
+  if (localOnly) return save('cl_localKey', key), keepCodeInUrl();
+  if (
+    listCode &&
+    !confirm(
+      'Use Home log on this phone only? This phone leaves its shared list (the list itself stays for others) and starts empty. Nothing is synced: back up with ⋯ → Export data.',
+    )
+  )
+    return keepCodeInUrl();
+  unsubscribers.forEach((u) => u());
+  unsubscribers = [];
+  clearLocalListData();
+  privateCode = '';
+  privateTodos = [];
+  privateMeta = {};
+  save('cl_me', '');
+  save('cl_ptodos', []);
+  save('cl_pmeta', {});
+  localOnly = true;
+  save('cl_local', true);
+  save('cl_localKey', key);
+  listCode = PHONE_ONLY_CODE;
+  save('cl_code', listCode);
+  save('cl_bk', { remind: true, next: Date.now() + BACKUP_EVERY, last: 0 });
+  keepCodeInUrl();
+  render();
+  connect();
+}
+
+// ---------- backup reminder (phone-only mode) ----------
+const backupState = () => ({ remind: true, next: 0, last: 0, ...load('cl_bk', {}) });
+function drawBackupNag() {
+  const st = backupState();
+  $('#bkNag').hidden = !localOnly || !backupDue(Date.now(), st);
+  if (!$('#bkNag').hidden)
+    $('#bkNagTxt').textContent =
+      `Your lists are only on this phone. ${st.last ? `Last backup: ${new Date(st.last).toLocaleDateString()}.` : 'No backup yet.'}`;
+}
+function backupDone() {
+  if (!localOnly) return;
+  save('cl_bk', { ...backupState(), last: Date.now(), next: Date.now() + BACKUP_EVERY });
+  drawBackupNag();
+}
+$('#bkNow').onclick = () => exportData();
+$('#bkLater').onclick = () => {
+  save('cl_bk', { ...backupState(), next: Date.now() + BACKUP_SNOOZE });
+  drawBackupNag();
+};
+$('#bkRemind').addEventListener('change', () => {
+  save('cl_bk', { ...backupState(), remind: $('#bkRemind').checked });
+  drawBackupNag();
+});
 function clearLocalListData() {
   items = [];
   todos = [];
@@ -93,6 +166,14 @@ $('#updBtn').onclick = async () => {
   location.reload();
 };
 $('#menu').onclick = () => {
+  // phone-only: nothing to share, no private code, and leaving would erase everything
+  ['#shareSec', '#privSec', '#leaveBtn'].forEach((s) => ($(s).hidden = localOnly));
+  $('#bkLocal').hidden = !localOnly;
+  if (localOnly) {
+    const st = backupState();
+    $('#bkRemind').checked = st.remind !== false;
+    $('#bkLast').textContent = st.last ? `Last backup: ${new Date(st.last).toLocaleString()}` : 'No backup yet.';
+  }
   $('#codeShow').textContent = listCode;
   drawPrivateCode();
   $('#shareBtn').hidden = !navigator.share;

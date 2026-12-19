@@ -43,7 +43,7 @@
     <div id="main" hidden>
       <header>
         <h1 class="brand">
-          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.5</span>
+          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.6</span>
         </h1>
         <!-- version: bump together with the cache name in sw.js -->
         <div>
@@ -51,6 +51,14 @@
           <button class="ghost" id="menu" aria-label="List settings">⋯</button>
         </div>
       </header>
+      <!-- phone-only mode: a reminder to export a backup (switch off in ⋯) -->
+      <div id="bkNag" class="bknag" hidden>
+        <span id="bkNagTxt"></span>
+        <span class="bkbtns"
+          ><button id="bkNow" type="button">Back up now</button
+          ><button id="bkLater" class="ghost" type="button">Later</button></span
+        >
+      </div>
       <nav class="tabs" role="tablist">
         <button class="tab on" data-tab="g" role="tab" aria-selected="true">
           <span class="ti">🛒</span> Groceries <span class="cnt" id="cntG"></span>
@@ -315,21 +323,35 @@
 
     <!-- share / settings -->
     <dialog id="dlg">
-      <div style="font-weight: 600">Share this list</div>
-      <div class="mu">Your partner opens the link, or enters this code on first launch.</div>
-      <div id="codeShow" class="code"></div>
-      <button id="shareBtn" class="wide">Share link</button>
-      <button id="copyBtn" class="wide sec">Copy link</button>
+      <div id="shareSec">
+        <div style="font-weight: 600">Share this list</div>
+        <div class="mu">Your partner opens the link, or enters this code on first launch.</div>
+        <div id="codeShow" class="code"></div>
+        <button id="shareBtn" class="wide">Share link</button>
+        <button id="copyBtn" class="wide sec">Copy link</button>
+      </div>
       <button id="mgrBtn" class="wide sec">Manage your items &amp; categories</button>
       <button id="packBtn" class="wide sec">Add starter dishes with recipes</button>
-      <div style="font-weight: 600; margin-top: 16px">Your private lists</div>
-      <div class="mu" id="meInfo"></div>
-      <div id="meShow" class="code" hidden></div>
-      <button id="meBtn" class="wide sec">Restore private lists from another phone</button>
+      <div id="privSec">
+        <div style="font-weight: 600; margin-top: 16px">Your private lists</div>
+        <div class="mu" id="meInfo"></div>
+        <div id="meShow" class="code" hidden></div>
+        <button id="meBtn" class="wide sec">Restore private lists from another phone</button>
+      </div>
       <div style="font-weight: 600; margin-top: 16px">Backup</div>
       <div class="mu">
         One file with this list's groceries, database, to-dos, recipes and this phone's private lists. List codes are
         never included.
+      </div>
+      <div id="bkLocal" hidden>
+        <div class="mu" style="margin-top: 6px">
+          This phone only: nothing is synced, so the export is your only copy. Keep it somewhere safe (Files, iCloud,
+          e-mail).
+        </div>
+        <div id="bkLast" class="mu" style="margin-top: 4px"></div>
+        <label class="ioc" style="border: 0"
+          ><span><input type="checkbox" id="bkRemind" /> Remind me to back up every 2 weeks</span></label
+        >
       </div>
       <button id="expBtn" class="wide sec">Export data</button>
       <button id="impBtn" class="wide sec">Import data</button>

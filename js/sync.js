@@ -3,7 +3,7 @@
 function connect() {
   unsubscribers.forEach((u) => u());
   unsubscribers = [];
-  if (!listCode || !firebaseConfigured()) {
+  if (!listCode || localOnly || !firebaseConfigured()) {
     showSyncStatus();
     return;
   }
@@ -28,6 +28,7 @@ function connect() {
       collectionFor(code, name).onSnapshot(
         { includeMetadataChanges: true },
         (q) => {
+          if (localOnly) return; // switched to phone-only: a late answer from the old list must not come back
           pendingWrites[(code === listCode ? '' : 'p_') + name] = q.metadata.hasPendingWrites;
           apply(q.docs.map((d) => d.data()));
           showSyncStatus();
@@ -88,7 +89,7 @@ function connect() {
 }
 function showSyncStatus() {
   if (!firebaseConfigured() || !listCode) {
-    $('#sync').textContent = 'local only';
+    $('#sync').textContent = localOnly ? 'this phone only' : 'local only';
     $('#dot').className = 'dot';
     return;
   }

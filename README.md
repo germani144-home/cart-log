@@ -150,7 +150,7 @@ npm run format                    # Prettier
 ```
 
 - `tests/unit/`: `logic.js` function by function, plus checks that every file the page loads is precached, there are no inline scripts, the version label matches the cache name and the manifest id is unchanged.
-- `tests/e2e/`: the real app in emulated Android (Pixel 7) and iPhone phones with touch, against a fake, shared Firestore (`tests/fake-firestore.js`), so two or three "phones" can sync with each other in a test. Covers groceries, to-dos (including drag, sections, folding, private lists), recipes, export/import, joining, the iPhone home-screen rules, updates and offline start. Every test fails on a page error or a CSP violation.
+- `tests/e2e/`: the real app in emulated Android (Pixel 7) and iPhone phones with touch, against a fake, shared Firestore (`tests/fake-firestore.js`), so two or three "phones" can sync with each other in a test. Covers groceries, to-dos (including drag, sections, folding, private lists), recipes, export/import, phone-only mode (with a made-up key), joining, the iPhone home-screen rules, updates and offline start. Every test fails on a page error or a CSP violation.
 - `tests/e2e/visual.spec.js` compares screenshots of the main screens with `tests/e2e/__screenshots__/`. After an intended visual change, update them with `npx playwright test tests/e2e/visual.spec.js --update-snapshots`.
 
 ### Firestore rule
@@ -165,6 +165,22 @@ match /lists/{listId}/{sub}/{id} {
 ```
 
 Anyone can open the app, but with any other code nothing syncs: it can't read, write or create a list. **A new list (or a new private to-do list) only works after its code is added to the rules** in the Firebase console (Firestore → Rules → Publish). The same rules also cover Nap Log, which shares the Firebase project. The web config in `firebase-config.js` is not a secret.
+
+## Phone-only mode
+
+For someone who just wants the app on their own phone, with no syncing at all: a secret link
+(`…/cart-log/?local=KEY`) turns it on for that phone. Nothing is sent to Firestore; groceries, notes and recipes live
+only in the phone's storage, the header reads "this phone only", new lists don't ask shared or private, and the ⋯ menu
+has no sharing, private code or "Leave". List links (`?list=`) are ignored on such a phone. A phone that already has a
+list asks before switching and starts empty.
+
+- **Backups:** Export data is the only copy. A reminder under the header ("Back up now" / "Later") shows two weeks
+  after starting or after the last export; "Later" waits three days. It can be switched off in ⋯ → Backup.
+- **iPhone:** open the link in Safari, then Share → Add to Home Screen from that page: the address keeps `?local=KEY`,
+  so the home-screen app (which has its own storage) starts in phone-only mode too.
+- **Keys:** only the SHA-256 fingerprints of the keys are in the code (`LOCAL_KEY_HASHES` in `js/core.js`), so the
+  public repo doesn't reveal a working link. A wrong key does nothing. A new key: make a random one, add
+  `sha256(key)` to that list, and give the link only to the person it's for.
 
 ## Run your own copy
 

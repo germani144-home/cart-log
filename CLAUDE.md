@@ -28,6 +28,7 @@ Rules for any Claude chat working on this repo.
 ## Don'ts
 - Keep personal details (Firebase project sharing, names) out of public files like the README and SETUP.md.
 - Don't change `firebase-config.js` unless the Firebase project itself changes: every fork replaces that file, so any change to it here makes "Sync fork" conflict in every copy. Keep SETUP.md in step with the app (setup screen, ⋯ menu, rules shape, private codes).
+- Phone-only keys (`?local=KEY`): only their SHA-256 fingerprints go into `LOCAL_KEY_HASHES` in `js/core.js`. Never commit a key or a `?local=` link, in code, tests (they use a made-up key) or docs.
 - Firestore data lives under `lists/{code}/{items|catalog|cats|todos|dishes|meta}`; don't move it without a migration, or existing lists disappear.
 - Private to-do lists live under each phone's own private code (`localStorage` `cart-log.me`): `lists/{me}/{todos|meta}`. Never write private data under the shared list code, and never show the private code anywhere but the ⋯ menu. Home's to-dos have no `list` field; keep it that way so older data still shows.
 

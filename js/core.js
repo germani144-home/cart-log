@@ -57,7 +57,13 @@ let listCode = load('cl_code', ''),
   isOnline = navigator.onLine,
   pendingWrites = {},
   itemDialog = null;
+// Phone-only mode: no Firebase at all, everything stays in this phone's storage (backups by Export data). It is
+// turned on only by a secret link (?local=KEY); the public code holds just the SHA-256 fingerprints of the keys.
+const LOCAL_KEY_HASHES = ['3deff8623839c3ede022a092b027d4b852105a3944015f68d883f68dfdf8d3eb'];
+const PHONE_ONLY_CODE = 'PHONEONLY'; // stands in for a list code; never sent anywhere
+let localOnly = load('cl_local', false) === true;
 const firebaseConfigured = () =>
+  !localOnly &&
   typeof firebase !== 'undefined' &&
   typeof FIREBASE_CONFIG !== 'undefined' &&
   FIREBASE_CONFIG &&

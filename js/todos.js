@@ -519,10 +519,10 @@ $('#tdTitle').addEventListener('keydown', (e) => {
 function openListDialog(l) {
   listDialog = l
     ? { id: l.id, emoji: l.emoji || '📝', priv: l.priv, type: isNote(l) ? 'note' : 'list' }
-    : { id: null, emoji: '📝', priv: true, type: 'list' };
+    : { id: null, emoji: '📝', priv: !localOnly, type: 'list' }; // phone-only: everything is on this phone anyway
   $('#tlHead').textContent = !l ? 'New list or note' : isNote(l) ? 'Edit note' : 'Edit list';
   $('#tlName').value = l ? l.name : '';
-  $('#tlKindBox').hidden = !!l;
+  $('#tlKindBox').hidden = !!l || localOnly;
   $('#tlTypeBox').hidden = !!l; // the type is chosen once, when it's made
   $('#tlDel').hidden = !l || l.id === 'main';
   $('#tlToNote').hidden = !l || l.id === 'main' || isNote(l); // one way only: a note doesn't turn back into a list

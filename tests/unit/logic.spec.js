@@ -379,3 +379,10 @@ test('recipes bring the items and categories they use; nothing else comes along'
   // categories ticked: nothing extra
   expect(L.pickImportSections(data, new Set(['shared:dishes', 'shared:cats'])).extra.cats).toEqual([]);
 });
+
+test('backup reminder is due from its date on, unless switched off', () => {
+  expect(L.backupDue(1000, { next: 1000 })).toBe(true);
+  expect(L.backupDue(999, { next: 1000 })).toBe(false);
+  expect(L.backupDue(5000, { next: 1000, remind: false })).toBe(false);
+  expect(L.BACKUP_EVERY).toBe(14 * 864e5);
+});

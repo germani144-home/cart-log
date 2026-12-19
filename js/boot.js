@@ -4,7 +4,9 @@
 const linkCode = new URLSearchParams(location.search).get('list');
 // a link opened in the browser always wins. The installed app's start address may carry the code it was
 // installed with: use it only if this app has no list yet and wasn't just left (so switching or leaving sticks).
+const localKey = new URLSearchParams(location.search).get('local');
 if (
+  !localOnly && // a phone-only setup ignores list links: joining would replace what's only on this phone
   linkCode &&
   normalizeListCode(linkCode) !== listCode &&
   (!isInstalledApp() || (!listCode && normalizeListCode(linkCode) !== load('cl_left', '')))
@@ -17,6 +19,7 @@ keepCodeInUrl();
 setTab(currentTab);
 render();
 connect();
+tryPhoneOnly(localKey);
 if ('serviceWorker' in navigator) {
   // a new version takes over -> reload once so the open app is never stuck on old code (not while typing or dragging)
   const had = !!navigator.serviceWorker.controller;

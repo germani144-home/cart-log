@@ -81,7 +81,7 @@ function exportData() {
   };
   const txt = JSON.stringify(data, null, 1);
   // the list codes are the keys to the data: they must never end up in a file
-  if ((listCode && txt.includes(listCode)) || (privateCode && txt.includes(privateCode)))
+  if ((listCode && !localOnly && txt.includes(listCode)) || (privateCode && txt.includes(privateCode)))
     return alert('Export stopped: the file would contain a list code. Nothing was saved.');
   const chk = validateExport(JSON.parse(txt));
   if (chk.errors)
@@ -92,6 +92,7 @@ function exportData() {
   a.download = exportFileName(new Date());
   document.body.appendChild(a);
   a.click();
+  backupDone();
   setTimeout(() => {
     URL.revokeObjectURL(url);
     a.remove();

@@ -372,6 +372,13 @@ function linkSegments(text) {
   return out;
 }
 
+// ---------- phone-only mode ----------
+/** How often a phone-only setup is reminded to export a backup, and how long "Later" waits. */
+const BACKUP_EVERY = 14 * 864e5,
+  BACKUP_SNOOZE = 3 * 864e5;
+/** Is a backup reminder due? state = {remind (default on), next: time of the next reminder}. */
+const backupDue = (now, state) => state.remind !== false && now >= (state.next || 0);
+
 /** A to-do list's open to-dos as the text of a note: '- item' lines, headings on their own line after a blank one,
  *  links as 'text: address' (see listAsText). */
 function listAsNoteBody(open) {
@@ -681,6 +688,9 @@ const versionFromServiceWorker = (text) => (/PREFIX\s*\+\s*'([\d.]+)'/.exec(text
 
 if (typeof module === 'object' && module.exports)
   module.exports = {
+    BACKUP_EVERY,
+    BACKUP_SNOOZE,
+    backupDue,
     listAsNoteBody,
     NOTE_MAX,
     NOTE_ITEM_MAX,

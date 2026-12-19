@@ -234,6 +234,7 @@ function render() {
   }
   $('#setup').hidden = true;
   $('#main').hidden = false;
+  if (typeof drawBackupNag === 'function') drawBackupNag();
   const todo = items.filter((i) => !i.done),
     done = items.filter((i) => i.done).sort((a, b) => b.ts - a.ts);
   $('#todo').innerHTML = todo.length
