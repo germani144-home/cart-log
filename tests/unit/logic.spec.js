@@ -386,3 +386,31 @@ test('backup reminder is due from its date on, unless switched off', () => {
   expect(L.backupDue(5000, { next: 1000, remind: false })).toBe(false);
   expect(L.BACKUP_EVERY).toBe(14 * 864e5);
 });
+
+test('a partial export keeps the ticked parts and what recipes need; the file says which sections it has', () => {
+  const data = {
+    format: 'x',
+    shared: {
+      dishes: [{ id: 'd1', name: 'Paella', ingredients: [{ cid: 'saffran' }] }],
+      catalog: [
+        { id: 'saffran', cat: 'c_k' },
+        { id: 'pesto', cat: 'c_g' },
+      ],
+      cats: [{ id: 'c_k' }, { id: 'c_g' }],
+      items: [{ id: 'i1' }],
+      todos: [{ id: 't1' }],
+    },
+    private: { todos: [{ id: 'p1' }], meta: [] },
+  };
+  const out = L.pickExportSections(data, new Set(['shared:dishes']));
+  expect(out.format).toBe('x');
+  expect(out.shared).toEqual({
+    dishes: data.shared.dishes,
+    catalog: [{ id: 'saffran', cat: 'c_k' }],
+    cats: [{ id: 'c_k' }],
+  });
+  expect(out.private).toBeNull();
+  expect(L.pickExportSections(data, new Set(['private:todos'])).private).toEqual({ todos: [{ id: 'p1' }] });
+  expect([...L.sectionsInFile(out)].sort()).toEqual(['shared:catalog', 'shared:cats', 'shared:dishes']);
+  expect([...L.sectionsInFile({ shared: { items: [] }, private: null })]).toEqual(['shared:items']);
+});

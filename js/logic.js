@@ -676,6 +676,24 @@ function pickImportSections(data, pick) {
   return { shared, private: part('private'), extra };
 }
 
+/** The parts of a full export that were ticked for export, plus what they need (see pickImportSections): a file with
+ *  only recipes also carries the items and categories its ingredients use. Parts not ticked are left out of the file. */
+function pickExportSections(data, pick) {
+  const p = pickImportSections(data, pick),
+    shared = { ...p.shared };
+  if (p.extra.catalog.length) shared.catalog = p.extra.catalog;
+  if (p.extra.cats.length) shared.cats = p.extra.cats;
+  return { ...data, shared, private: p.private && Object.keys(p.private).length ? p.private : null };
+}
+/** Which sections a raw export file actually has ('shared:items', …); missing ones are not in the file at all. */
+function sectionsInFile(raw) {
+  const out = new Set();
+  for (const where of ['shared', 'private'])
+    if (raw && raw[where] && typeof raw[where] === 'object')
+      for (const c of Object.keys(raw[where])) if (Array.isArray(raw[where][c])) out.add(`${where}:${c}`);
+  return out;
+}
+
 function importCounts(current, incoming) {
   const have = new Set(current.map((d) => d.id));
   return { n: incoming.length, fresh: incoming.filter((d) => !have.has(d.id)).length };
@@ -758,5 +776,7 @@ if (typeof module === 'object' && module.exports)
     planImport,
     importCounts,
     pickImportSections,
+    pickExportSections,
+    sectionsInFile,
     versionFromServiceWorker,
   };

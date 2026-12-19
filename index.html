@@ -43,7 +43,7 @@
     <div id="main" hidden>
       <header>
         <h1 class="brand">
-          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.6</span>
+          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.7</span>
         </h1>
         <!-- version: bump together with the cache name in sw.js -->
         <div>
@@ -262,6 +262,17 @@
       </div>
       <button id="tlToNote" class="ghost wide" type="button">📄 Turn into a note</button>
       <button id="tlDel" class="ghost wide" type="button" style="color: var(--dn)">Delete list and its to-dos</button>
+    </dialog>
+
+    <!-- export: what to put in the file -->
+    <dialog id="exDlg">
+      <div class="dt" tabindex="-1" autofocus>Export data</div>
+      <div id="exCounts" style="margin-top: 8px"></div>
+      <div id="exHint" class="mu" style="margin-top: 6px; font-size: 13px"></div>
+      <div class="dbtns">
+        <button id="exCancel" class="sec" type="button">Cancel</button>
+        <button id="exGo" type="button">Export</button>
+      </div>
     </dialog>
 
     <!-- import preview -->

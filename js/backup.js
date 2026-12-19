@@ -69,9 +69,10 @@ const collectionStore = (priv) =>
       };
 // {collection: [documents]} for one side (shared list or this phone's private lists)
 const currentDocs = (priv, cols) => Object.fromEntries(cols.map((c) => [c, collectionStore(priv)[c].get()]));
-function exportData() {
+/** Export data: everything, or only the parts ticked in the export dialog (`pick`, see pickExportSections). */
+function exportData(pick) {
   const sec = (priv, cols) => exportSection(currentDocs(priv, cols), cols, priv);
-  const data = {
+  let data = {
     format: EXP_FORMAT,
     version: EXP_VERSION,
     exportedAt: new Date().toISOString(),
@@ -79,6 +80,8 @@ function exportData() {
     shared: sec(false, SHARED_COLLECTIONS),
     private: privateCode ? sec(true, PRIVATE_COLLECTIONS) : null,
   };
+  const all = !pick || allExportKeys().every((k) => pick.has(k));
+  if (!all) data = pickExportSections(data, pick);
   const txt = JSON.stringify(data, null, 1);
   // the list codes are the keys to the data: they must never end up in a file
   if ((listCode && !localOnly && txt.includes(listCode)) || (privateCode && txt.includes(privateCode)))
@@ -92,13 +95,62 @@ function exportData() {
   a.download = exportFileName(new Date());
   document.body.appendChild(a);
   a.click();
-  backupDone();
+  if (all) backupDone(); // only a full export counts as a backup
   setTimeout(() => {
     URL.revokeObjectURL(url);
     a.remove();
   }, 2000);
 }
-$('#expBtn').onclick = exportData;
+// ⋯ → Export data: pick the parts first (all ticked); "Back up now" exports everything at once
+const allExportKeys = () => [
+  ...SHARED_COLLECTIONS.map((c) => `shared:${c}`),
+  ...(privateCode ? PRIVATE_COLLECTIONS.map((c) => `private:${c}`) : []),
+];
+let exportPick = null;
+function drawExportDialog() {
+  const row = (key, label, n) =>
+    `<label class="ioc"><span><input type="checkbox" data-xc="${esc(key)}"${exportPick.has(key) ? ' checked' : ''} /> ${esc(label)}</span><span class="mu">${n}</span></label>`;
+  let h =
+    `<div class="lbl" style="margin-top:4px">What to export · this list</div>` +
+    SHARED_COLLECTIONS.map((c) => row(`shared:${c}`, IMPORT_LABELS[c], collectionStore(false)[c].get().length)).join(
+      '',
+    );
+  if (privateCode)
+    h +=
+      `<div class="lbl">Private lists (this phone)</div>` +
+      PRIVATE_COLLECTIONS.map((c) =>
+        row(
+          `private:${c}`,
+          c === 'todos' ? 'Private to-dos and headings' : 'Private lists and notes',
+          collectionStore(true)[c].get().length,
+        ),
+      ).join('');
+  const full = allExportKeys().every((k) => exportPick.has(k));
+  $('#exCounts').innerHTML = h;
+  $('#exHint').textContent = full
+    ? 'Everything: a full backup.'
+    : "Only the ticked parts. Recipes also take the items and categories they use. This isn't a full backup.";
+  $('#exGo').disabled = !exportPick.size;
+}
+$('#expBtn').onclick = () => {
+  exportPick = new Set(allExportKeys());
+  $('#dlg').close();
+  drawExportDialog();
+  $('#exDlg').showModal();
+  $('#exDlg .dt').focus();
+};
+$('#exCounts').addEventListener('change', (e) => {
+  const k = e.target.dataset.xc;
+  if (!k) return;
+  if (e.target.checked) exportPick.add(k);
+  else exportPick.delete(k);
+  drawExportDialog();
+});
+$('#exCancel').onclick = () => $('#exDlg').close();
+$('#exGo').onclick = () => {
+  $('#exDlg').close();
+  exportData(exportPick);
+};
 let pendingImport = null; // {data, mode, name, pick: Set of 'shared:items'-style keys to import}
 $('#impBtn').onclick = () => {
   $('#impFile').value = '';
@@ -122,10 +174,9 @@ $('#impFile').addEventListener('change', async () => {
   pendingImport = {
     data: r.data,
     mode: 'merge',
-    pick: new Set([
-      ...SHARED_COLLECTIONS.map((c) => `shared:${c}`),
-      ...(r.data.private ? PRIVATE_COLLECTIONS.map((c) => `private:${c}`) : []),
-    ]),
+    // only what the file has: a section left out of a (partial) export must never be "replaced" by nothing
+    inFile: sectionsInFile(raw),
+    pick: sectionsInFile(raw),
     name: f.name,
     at: typeof raw.exportedAt === 'string' ? raw.exportedAt : '',
     ver: typeof raw.appVersion === 'string' ? raw.appVersion : '',
@@ -147,7 +198,9 @@ const previewCounts = (priv, c, list) => importCounts(collectionStore(priv)[c].g
 function drawImportPreview() {
   const { data } = pendingImport,
     row = (key, label, st) =>
-      `<label class="ioc"><span><input type="checkbox" data-ic="${esc(key)}"${pendingImport.pick.has(key) ? ' checked' : ''} /> ${esc(label)}</span><span class="mu">${st.n}${pendingImport.mode === 'merge' ? ` (${st.fresh} new)` : ''}</span></label>`;
+      pendingImport.inFile.has(key)
+        ? `<label class="ioc"><span><input type="checkbox" data-ic="${esc(key)}"${pendingImport.pick.has(key) ? ' checked' : ''} /> ${esc(label)}</span><span class="mu">${st.n}${pendingImport.mode === 'merge' ? ` (${st.fresh} new)` : ''}</span></label>`
+        : `<label class="ioc"><span><input type="checkbox" data-ic="${esc(key)}" disabled /> ${esc(label)}</span><span class="mu">not in file</span></label>`;
   const at = pendingImport.at ? new Date(pendingImport.at) : null;
   $('#ioInfo').textContent =
     `${pendingImport.name}${at && !isNaN(at) ? ` · exported ${at.toLocaleString()}` : ''}${pendingImport.ver ? ` · ${pendingImport.ver}` : ''}`;

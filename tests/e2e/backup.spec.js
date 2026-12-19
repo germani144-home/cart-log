@@ -8,11 +8,15 @@ const sectionsEqual = (x, y) =>
   JSON.stringify(Object.fromEntries(Object.entries(x).map(([k, v]) => [k, sortById(v)]))) ===
   JSON.stringify(Object.fromEntries(Object.entries(y).map(([k, v]) => [k, sortById(v)])));
 
-async function exportFile(page) {
+/** ⋯ → Export data → Export; `only` = the parts to keep ticked (e.g. ['shared:dishes']), default everything */
+async function exportFile(page, only) {
   await page.tap('#menu');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.tap('#expBtn')]);
+  await page.tap('#expBtn');
+  if (only)
+    for (const b of await page.locator('#exCounts [data-xc]').all())
+      if (!only.includes(await b.getAttribute('data-xc'))) await b.uncheck();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.tap('#exGo')]);
   const file = await download.path();
-  await page.evaluate(() => document.querySelector('#dlg').close());
   return { name: download.suggestedFilename(), text: fs.readFileSync(file, 'utf8') };
 }
 async function importFile(page, content, name = 'backup.json') {
@@ -267,4 +271,47 @@ test('import only what is ticked: a new phone on its own list takes just the rec
   for (const k of ['items', 'catalog', 'cats', 'todos', 'dishes', 'meta'])
     await m.locator(`[data-ic="shared:${k}"]`).uncheck();
   await expect(m.locator('#ioGo')).toBeDisabled();
+});
+
+test('export only the ticked parts: a recipes-only file carries what the recipes need and nothing else', async ({
+  phone,
+  cloud,
+}) => {
+  const a = await phone();
+  await seed(a);
+  await tab(a, 'recipes');
+  await a.tap('#dsList .tdt >> nth=0');
+  await a.fill('#ingNew', '2 g saffranstråde');
+  await a.press('#ingNew', 'Enter');
+  await a.tap('#dsSave');
+  await a.tap('#menu');
+  await a.tap('#expBtn');
+  await expect(a.locator('#exHint')).toHaveText('Everything: a full backup.');
+  await a.evaluate(() => document.querySelector('#exDlg').close());
+  const file = JSON.parse((await exportFile(a, ['shared:dishes'])).text);
+  expect(Object.keys(file.shared).sort()).toEqual(['catalog', 'cats', 'dishes'].filter((k) => k in file.shared).sort());
+  expect(file.shared.dishes.length).toBeGreaterThan(0);
+  expect(file.shared.items).toBeUndefined();
+  expect(file.shared.todos).toBeUndefined();
+  expect(file.shared.meta).toBeUndefined();
+  expect(file.private).toBeNull();
+  // the item the recipe uses is in, the one it doesn't use isn't
+  expect(file.shared.catalog.some((c) => c.id === 'saffranstråde')).toBe(true);
+  expect(file.shared.catalog.some((c) => c.id === 'saffran')).toBe(false);
+
+  // on another list: parts that aren't in the file can't be ticked, and even "replace" leaves them alone
+  const m = await phone({ list: 'MOMLIST', device: 'iPhone 13' });
+  await addItem(m, 'æbler');
+  await tab(m, 'todos');
+  await addTodo(m, 'Call Pedro');
+  await importFile(m, file);
+  await expect(m.locator('[data-ic="shared:items"]')).toBeDisabled();
+  await expect(m.locator('[data-ic="shared:todos"]')).not.toBeChecked();
+  await expect(m.locator('[data-ic="shared:dishes"]')).toBeChecked();
+  await m.tap('#ioDlg [data-im="replace"]');
+  m.answers.push(true);
+  await m.tap('#ioGo');
+  await expect.poll(() => cloud.list('lists/MOMLIST/dishes').length).toBe(file.shared.dishes.length);
+  expect(cloud.list('lists/MOMLIST/items').map((i) => i.da)).toEqual(['Æbler']);
+  expect(cloud.list('lists/MOMLIST/todos').map((t) => t.text)).toEqual(['Call Pedro']);
 });
