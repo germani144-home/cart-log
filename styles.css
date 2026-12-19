@@ -475,6 +475,10 @@ dialog button.wide {
   padding: 8px 0;
   border-bottom: 1px solid var(--bd);
 }
+.mrow .mitem {
+  flex: 1;
+  cursor: pointer;
+}
 .mrow:last-child {
   border: 0;
 }
@@ -1099,4 +1103,9 @@ body.dragging {
 .bknag button {
   padding: 6px 12px;
   font-size: 14px;
+}
+
+/* a field that can't be changed here (the Danish name of a database item) */
+input[readonly] {
+  opacity: 0.6;
 }

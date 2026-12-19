@@ -61,11 +61,14 @@ function openItemDialog(s) {
   $('#cdEn').value = s.en || '';
   $('#cdNote').value = s.note || '';
   $('#cdNoteBox').hidden = s.mode !== 'edit'; // a note belongs to an item on the list
+  // 'db': an entry of the item database (from the manager). Its Danish name is its id, which recipes point to: fixed.
+  $('#cdDa').readOnly = s.mode === 'db';
   $('#cdAmt').value = formatAmount(s.amt ?? 1);
   $('#cdNewDa').value = '';
   $('#cdNewEn').value = '';
   $('#cdHint').textContent = '';
-  $('#cdTitle').textContent = s.mode === 'new' ? 'New item' : 'Edit item';
+  $('#cdTitle').textContent =
+    s.mode === 'new' ? 'New item' : s.mode === 'db' ? 'Edit item in the database' : 'Edit item';
   $('#cdDel').hidden = s.mode !== 'edit';
   // forgetting only makes sense for items you added yourself; built-in items always stay in the database
   const own = s.mode === 'edit' && !builtInItems[itemKey(s.da || '')];
@@ -177,7 +180,18 @@ $('#cdSave').onclick = () => {
   )
     saveCategory({ ...customCategories[cat], color: safeColor(itemDialog.catColor) });
   if (itemDialog.mode === 'new') addToGroceryList({ da, en, cat }, { amt, unit }, true);
-  else {
+  else if (itemDialog.mode === 'db') {
+    const prev = catalog[itemDialog.id];
+    if (prev) {
+      saveCatalogEntry({ ...prev, en, cat, amt, unit, at: Date.now() });
+      // the same item on the list moves to its new category (amounts there stay as they are)
+      items
+        .filter((x) => itemId(x) === itemDialog.id && (x.cat !== cat || (x.en || '') !== en))
+        .forEach((x) => saveItem({ ...x, cat, en }));
+      drawManager();
+      render();
+    }
+  } else {
     const it = items.find((x) => x.id === itemDialog.id);
     if (it) {
       const cid = itemKey(da),
@@ -255,10 +269,16 @@ function render() {
   renderDishes();
 }
 function drawManager() {
-  const s = Object.values(catalog).sort(
-    (a, b) => categoryRank(a.cat) - categoryRank(b.cat) || a.da.localeCompare(b.da, 'da'),
-  );
-  const c = Object.values(customCategories).sort((a, b) => a.da.localeCompare(b.da, 'da'));
+  // the search finds items by their names or their category's (e.g. "andet" lists everything still under Andet)
+  const q = $('#mgrSearch').value,
+    catNames = (id) => [categoryInfo(id).da, categoryInfo(id).en];
+  const s = Object.values(catalog)
+    .filter((e) => matchesSearch([e.da, e.en, ...catNames(e.cat)], q))
+    .sort((a, b) => categoryRank(a.cat) - categoryRank(b.cat) || a.da.localeCompare(b.da, 'da'));
+  const c = Object.values(customCategories)
+    .filter((x) => matchesSearch([x.da, x.en], q))
+    .sort((a, b) => a.da.localeCompare(b.da, 'da'));
+  const none = q.trim() ? 'No matches.' : 'None yet.';
   $('#mgrList').innerHTML =
     `<div class="mh">Categories you created</div>` +
     (c.length
@@ -268,21 +288,22 @@ function drawManager() {
               `<div class="mrow" style="--c:${safeColor(x.color)}"><div><span class="cd"></span>${nameHtml(x.da, x.en)}</div><button class="x" data-mc="${esc(x.id)}" aria-label="Remove">✕</button></div>`,
           )
           .join('')
-      : '<div class="mu">None yet.</div>') +
+      : `<div class="mu">${none}</div>`) +
     `<div class="mh">Items</div>` +
     (s.length
       ? s
           .map(
             (e) =>
-              `<div class="mrow"><div>${nameHtml(e.da, e.en)}<div class="mu">${categoryLabel(e.cat)}</div></div><button class="x" data-md="${esc(e.id)}" aria-label="Remove">✕</button></div>`,
+              `<div class="mrow"><div class="mitem" data-me="${esc(e.id)}">${nameHtml(e.da, e.en)}<div class="mu">${categoryLabel(e.cat)}</div></div><button class="x" data-md="${esc(e.id)}" aria-label="Remove">✕</button></div>`,
           )
           .join('')
-      : '<div class="mu">None yet.</div>');
+      : `<div class="mu">${none}</div>`);
 }
+$('#mgrSearch').addEventListener('input', drawManager);
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest(
-    '[data-t],[data-d],[data-e],[data-c],[data-new],[data-cc],[data-md],[data-mc],[data-qm],[data-qp],[data-un],[data-sw],[data-xt],[data-xd],[data-xe]',
+    '[data-t],[data-d],[data-e],[data-c],[data-new],[data-cc],[data-md],[data-me],[data-mc],[data-qm],[data-qp],[data-un],[data-sw],[data-xt],[data-xd],[data-xe]',
   );
   if (!t) return;
   const D = t.dataset;
@@ -346,6 +367,9 @@ document.addEventListener('click', (e) => {
   } else if (D.xe) {
     if (Date.now() < ignoreTapsUntil) return;
     editTodoText(D.xe);
+  } else if (D.me) {
+    const e = catalog[D.me];
+    if (e) openItemDialog({ mode: 'db', id: D.me, da: e.da, en: e.en, cat: e.cat, amt: e.amt, unit: e.unit });
   } else if (D.md) {
     deleteCatalogEntry(D.md);
     drawManager();

@@ -277,7 +277,6 @@ function renderNote(l) {
     } else setTimeout(renderTodos, 2100 - (Date.now() - noteTypedAt)); // try again once typing has paused
   }
   $('#tdN').textContent = '';
-  $('#cntT').textContent = '';
   if (!$('#tdShare').dataset.busy) $('#tdShare').textContent = navigator.share ? 'Share' : 'Copy';
   noteStatus();
   fitNote();
@@ -407,7 +406,6 @@ function renderTodos() {
       ? 'Add a heading…'
       : 'Add an item…';
   $('#tdHint').textContent = nItems >= MAX_OPEN_TODOS - 10 ? `${nItems} of ${MAX_OPEN_TODOS}` : '';
-  $('#cntT').textContent = nItems || '';
 }
 // H button: the next entry becomes a heading; it switches back to normal to-dos after one heading
 var headingMode = false;

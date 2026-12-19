@@ -169,3 +169,54 @@ test('a note on an item (e.g. a size) shows as a tag on both phones and is gone 
   expect('note' in items(cloud)[0]).toBe(false);
   await expect(a.locator('#todo .item .gnote')).toHaveCount(0);
 });
+
+test('an item can be edited from the manager: category, English name, standard amount; the list follows', async ({
+  phone,
+  cloud,
+}) => {
+  const a = await phone();
+  await addItem(a, 'Drueagurker'); // unknown: lands under Andet
+  await expect.poll(() => catalog(cloud).find((c) => c.id === 'drueagurker')?.cat).toBe('andet');
+  await a.tap('#menu');
+  await a.tap('#mgrBtn');
+  await a.tap('#mgrList [data-me="drueagurker"]');
+  await expect(a.locator('#cdTitle')).toHaveText('Edit item in the database');
+  await expect(a.locator('#cdDa')).toHaveJSProperty('readOnly', true); // recipes point to it by this name
+  await expect(a.locator('#cdNoteBox')).toBeHidden();
+  await a.fill('#cdEn', 'Gherkins');
+  await a.tap('#cdCats [data-cc="kolonial"]');
+  await a.tap('#cdUnits [data-un="can"]');
+  await a.tap('#cdSave');
+  await expect
+    .poll(() => catalog(cloud).find((c) => c.id === 'drueagurker'))
+    .toMatchObject({ da: 'Drueagurker', en: 'Gherkins', cat: 'kolonial', unit: 'can' });
+  await expect(a.locator('#mgrList [data-me="drueagurker"]')).toContainText('Gherkins');
+  expect(items(cloud)[0]).toMatchObject({ cat: 'kolonial', en: 'Gherkins' }); // the one on the list moved too
+  // an item dialog opened from the list afterwards can still rename
+  await a.tap('#mgrClose');
+  await a.tap('#todo .item .txt');
+  await expect(a.locator('#cdDa')).toHaveJSProperty('readOnly', false);
+});
+
+test('the manager has a search: by name (æ/ø/å-proof, Danish or English) or by category', async ({ phone }) => {
+  const a = await phone();
+  for (const t of ['Drueagurker', 'Salsiccia', 'mælk']) await addItem(a, t);
+  await a.tap('#menu');
+  await a.tap('#mgrBtn');
+  await expect(a.locator('#mgrSearch')).not.toBeFocused(); // no keyboard until it's tapped
+  const shown = () => a.$$eval('#mgrList [data-me]', (e) => e.map((x) => x.querySelector('.da').textContent));
+  await expect.poll(shown).toEqual(expect.arrayContaining(['Drueagurker', 'Salsiccia', 'Mælk']));
+  await a.fill('#mgrSearch', 'maelk');
+  await expect.poll(shown).toEqual(['Mælk']);
+  await a.fill('#mgrSearch', 'milk');
+  await expect.poll(shown).toEqual(['Mælk']);
+  await a.fill('#mgrSearch', 'andet'); // everything still without a section
+  await expect.poll(shown).toEqual(['Drueagurker', 'Salsiccia']);
+  await a.fill('#mgrSearch', 'zzz');
+  await expect(a.locator('#mgrList')).toContainText('No matches.');
+  // opening it again starts with an empty search
+  await a.tap('#mgrClose');
+  await a.tap('#menu');
+  await a.tap('#mgrBtn');
+  await expect(a.locator('#mgrSearch')).toHaveValue('');
+});

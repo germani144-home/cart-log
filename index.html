@@ -43,7 +43,7 @@
     <div id="main" hidden>
       <header>
         <h1 class="brand">
-          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.7</span>
+          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.9</span>
         </h1>
         <!-- version: bump together with the cache name in sw.js -->
         <div>
@@ -63,9 +63,7 @@
         <button class="tab on" data-tab="g" role="tab" aria-selected="true">
           <span class="ti">🛒</span> Groceries <span class="cnt" id="cntG"></span>
         </button>
-        <button class="tab" data-tab="t" role="tab" aria-selected="false">
-          <span class="ti">📝</span> Notes <span class="cnt" id="cntT"></span>
-        </button>
+        <button class="tab" data-tab="t" role="tab" aria-selected="false"><span class="ti">📝</span> Notes</button>
         <button class="tab" data-tab="d" role="tab" aria-selected="false"><span class="ti">🍽️</span> Recipes</button>
       </nav>
 
@@ -374,11 +372,19 @@
 
     <!-- manager -->
     <dialog id="mgrDlg">
-      <div style="font-weight: 600">Your items &amp; categories</div>
+      <div id="mgrTitle" tabindex="-1" style="font-weight: 600; outline: none">Your items &amp; categories</div>
       <div class="mu">
-        Items you've added or used, and categories you created. The built-in database can't be removed. Tap an item on
-        the list to rename it or change its category.
+        Items you've added or used, and categories you created. The built-in database can't be removed. Tap an item to
+        change its category, English name or standard amount.
       </div>
+      <input
+        id="mgrSearch"
+        type="search"
+        placeholder="Search items or categories…"
+        autocomplete="off"
+        enterkeyhint="search"
+        style="margin-top: 10px; width: 100%; box-sizing: border-box"
+      />
       <div id="mgrList" style="margin-top: 8px"></div>
       <button id="mgrClose" class="wide sec">Close</button>
     </dialog>

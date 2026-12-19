@@ -53,7 +53,7 @@ test('headings: H adds one heading then switches back; bullets for items; deleti
   await expect.poll(() => todoRows(a)).toEqual(['#Kitchen', 'Fix drawer']);
   expect(shared(cloud).find((t) => t.text === 'Kitchen')).toMatchObject({ head: true });
   await expect(a.locator('#tdN')).toHaveText(' · 1'); // headings don't count
-  await expect(a.locator('#cntT')).toHaveText('1');
+  await expect(a.locator('.tab[data-tab="t"] .cnt')).toHaveCount(0); // no count on the Notes tab
   await expect(a.locator('#tdOpen .td.hd .tchk')).toHaveCount(0);
 
   a.answers.push(false);

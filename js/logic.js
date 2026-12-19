@@ -31,6 +31,9 @@ const searchForms = (s) => {
   ];
 };
 const anyIncludes = (hay, needles) => hay.some((h) => needles.some((n) => h.includes(n)));
+/** Does any of `names` contain the typed `text` (æ/ø/å-proof, any case)? Empty text matches everything. */
+const matchesSearch = (names, text) =>
+  !(text || '').trim() || anyIncludes(names.filter(Boolean).flatMap(searchForms), searchForms(text.trim()));
 const anyStartsWith = (hay, needles) => hay.some((h) => needles.some((n) => h.startsWith(n)));
 const anyEqual = (a, b) => a.some((x) => b.includes(x));
 
@@ -718,6 +721,7 @@ if (typeof module === 'object' && module.exports)
     dishNameKey,
     stripAccents,
     searchForms,
+    matchesSearch,
     anyIncludes,
     anyStartsWith,
     anyEqual,

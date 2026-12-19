@@ -414,3 +414,11 @@ test('a partial export keeps the ticked parts and what recipes need; the file sa
   expect([...L.sectionsInFile(out)].sort()).toEqual(['shared:catalog', 'shared:cats', 'shared:dishes']);
   expect([...L.sectionsInFile({ shared: { items: [] }, private: null })]).toEqual(['shared:items']);
 });
+
+test('search matches any of the names, æ/ø/å-proof; empty search matches everything', () => {
+  expect(L.matchesSearch(['Mælk', 'Milk'], 'maelk')).toBe(true);
+  expect(L.matchesSearch(['Løg', 'Onions'], 'log')).toBe(true);
+  expect(L.matchesSearch(['Løg', 'Onions', 'Frugt & grønt'], 'grønt')).toBe(true);
+  expect(L.matchesSearch(['Løg', ''], 'milk')).toBe(false);
+  expect(L.matchesSearch(['Løg'], '  ')).toBe(true);
+});

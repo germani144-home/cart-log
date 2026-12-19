@@ -182,8 +182,10 @@ $('#menu').onclick = () => {
 $('#closeBtn').onclick = () => $('#dlg').close();
 $('#mgrBtn').onclick = () => {
   $('#dlg').close();
+  $('#mgrSearch').value = '';
   drawManager();
   $('#mgrDlg').showModal();
+  $('#mgrTitle').focus(); // not the search box: the keyboard only opens when it's tapped
 };
 $('#mgrClose').onclick = () => $('#mgrDlg').close();
 // starter dishes (dishes-pack.json) and the welcome dish: add dishes ({name,serves,ingredients:[{da,en,amt,unit}]}) plus any missing items to the database; nothing saved is changed
