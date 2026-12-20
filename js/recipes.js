@@ -32,6 +32,15 @@ $('#dsTitle').onclick = renameDishList;
 $('#dsTitle').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') renameDishList();
 });
+// Share: every dish as a heading with its ingredients as bullets, in the list's order
+$('#dsShare').onclick = () =>
+  shareText(
+    dishesAsText(
+      dishListTitle(),
+      [...dishes].sort((a, b) => a.name.localeCompare(b.name, 'da')),
+    ),
+    $('#dsShare'),
+  );
 function renderDishes() {
   if (!listCode) return;
   $('#dsTitle').textContent = dishListTitle();
@@ -46,6 +55,8 @@ function renderDishes() {
     : '<div class="empty">No dishes yet.<br>Add one above, e.g. Lasagne.</div>';
   $('#dsN').textContent = l.length ? ` · ${l.length}` : '';
   $('#dsTip').textContent = l.length ? 'tap for recipe' : '';
+  $('#dsShare').hidden = !l.length;
+  if (!$('#dsShare').dataset.busy) $('#dsShare').textContent = shareLabel();
   if (typeof updateStarterButton === 'function') updateStarterButton();
 }
 $('#dsForm').onsubmit = (e) => {

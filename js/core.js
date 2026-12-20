@@ -90,3 +90,29 @@ const allCategories = () => [
 ];
 const categoryRank = (id) =>
   id === 'andet' ? 9999 : id in builtInCategoryOrder ? builtInCategoryOrder[id] : id in customCategories ? 500 : 700;
+
+// ---------- sharing as text ----------
+// The phone's share sheet (Messages, WhatsApp, Mail, Copy…); where there is none, the text is copied and the button
+// says so for a moment. Used by Share on every tab.
+const shareLabel = () => (navigator.share ? 'Share' : 'Copy');
+async function shareText(text, button) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return; // closed the share sheet
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    button.dataset.busy = '1';
+    button.textContent = 'Copied ✓';
+    setTimeout(() => {
+      delete button.dataset.busy;
+      button.textContent = shareLabel();
+    }, 1500);
+  } catch {
+    alert('Couldn’t copy the list on this phone.');
+  }
+}

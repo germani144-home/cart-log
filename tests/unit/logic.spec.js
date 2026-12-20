@@ -422,3 +422,27 @@ test('search matches any of the names, æ/ø/å-proof; empty search matches ever
   expect(L.matchesSearch(['Løg', ''], 'milk')).toBe(false);
   expect(L.matchesSearch(['Løg'], '  ')).toBe(true);
 });
+
+test('groceries and dishes as text to share', () => {
+  expect(
+    L.groceriesAsText('Groceries', [
+      { name: 'Æbler', amt: 1, unit: 'kg' },
+      { name: 'Mælk', amt: 1.5, unit: 'l' },
+      { name: 'Bleer', amt: 1, unit: 'pack', note: 'Size 6' },
+      { name: 'Ting', amt: 0 },
+    ]),
+  ).toBe('Groceries\n\n• Æbler, 1 kg\n• Mælk, 1,5 l\n• Bleer, 1 pack (Size 6)\n• Ting');
+  expect(
+    L.dishesAsText('Dishes', [
+      {
+        name: 'Lasagne',
+        serves: 4,
+        ingredients: [
+          { da: 'Hakket oksekød', amt: 500, unit: 'g' },
+          { da: 'Mælk', amt: 0.5, unit: 'l' },
+        ],
+      },
+      { name: 'Taco', ingredients: [] },
+    ]),
+  ).toBe('Dishes\n\nLasagne (for 4)\n• Hakket oksekød, 500 g\n• Mælk, 0,5 l\n\nTaco');
+});

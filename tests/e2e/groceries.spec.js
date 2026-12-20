@@ -220,3 +220,43 @@ test('the manager has a search: by name (æ/ø/å-proof, Danish or English) or b
   await a.tap('#mgrBtn');
   await expect(a.locator('#mgrSearch')).toHaveValue('');
 });
+
+test('Share sends what is left to buy as text (not the cart), or copies it where there is no share sheet', async ({
+  phone,
+}) => {
+  const a = await phone();
+  await expect(a.locator('#gShare')).toBeHidden(); // nothing to buy
+  await a.addInitScript(() => {
+    window.__shared = [];
+    navigator.share = async (d) => window.__shared.push(d);
+  });
+  await a.reload();
+  for (const t of ['2 mælk', 'æbler', 'bleer']) await addItem(a, t);
+  await a.tap('#todo .item:has-text("Bleer") .txt');
+  await a.fill('#cdNote', 'Size 6');
+  await a.tap('#cdSave');
+  await addItem(a, 'kaffe');
+  await a.tap('#todo .item:has-text("Kaffe") .chk'); // in the cart: left out
+  await expect(a.locator('#gShare')).toHaveText('Share');
+  await a.tap('#gShare');
+  const text = (await a.evaluate(() => window.__shared))[0].text;
+  expect(text.split('\n')[0]).toBe('Groceries');
+  expect(text).toContain('• Mælk, 2 l');
+  expect(text).toContain('• Æbler, ');
+  expect(text).toContain('(Size 6)');
+  expect(text).not.toContain('Kaffe');
+  expect(text.indexOf('Æbler')).toBeLessThan(text.indexOf('Mælk')); // in the list's order: fruit before dairy
+
+  // a phone without a share sheet: Copy
+  const b = await phone({ device: 'iPhone 13' });
+  await b.addInitScript(() => {
+    delete Navigator.prototype.share;
+    window.__copied = [];
+    navigator.clipboard.writeText = async (t) => window.__copied.push(t);
+  });
+  await b.reload();
+  await expect(b.locator('#gShare')).toHaveText('Copy');
+  await b.tap('#gShare');
+  await expect(b.locator('#gShare')).toHaveText('Copied ✓');
+  expect((await b.evaluate(() => window.__copied))[0]).toBe(text);
+});

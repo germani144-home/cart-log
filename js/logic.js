@@ -382,6 +382,29 @@ const BACKUP_EVERY = 14 * 864e5,
 /** Is a backup reminder due? state = {remind (default on), next: time of the next reminder}. */
 const backupDue = (now, state) => state.remind !== false && now >= (state.next || 0);
 
+/** The grocery list as text to share: a title, then '• name, amount unit (note)' in the list's order. */
+function groceriesAsText(title, rows) {
+  return [
+    title,
+    '',
+    ...rows.map(
+      (r) =>
+        `• ${r.name}${r.amt ? `, ${formatAmount(r.amt)} ${r.unit || ''}`.trimEnd() : ''}${r.note ? ` (${r.note})` : ''}`,
+    ),
+  ].join('\n');
+}
+/** Dishes as text to share: a title, then each dish as a heading ("Lasagne (for 2)") with its ingredients as bullets. */
+function dishesAsText(title, dishes) {
+  const lines = [title];
+  for (const d of dishes) {
+    const ing = d.ingredients || [];
+    lines.push('', ing.length ? `${d.name} (for ${d.serves || 2})` : d.name);
+    for (const g of ing)
+      lines.push(`• ${g.da || g.en || ''}${g.amt ? `, ${formatAmount(g.amt)} ${g.unit || ''}`.trimEnd() : ''}`);
+  }
+  return lines.join('\n');
+}
+
 /** A to-do list's open to-dos as the text of a note: '- item' lines, headings on their own line after a blank one,
  *  links as 'text: address' (see listAsText). */
 function listAsNoteBody(open) {
@@ -709,6 +732,8 @@ const versionFromServiceWorker = (text) => (/PREFIX\s*\+\s*'([\d.]+)'/.exec(text
 
 if (typeof module === 'object' && module.exports)
   module.exports = {
+    groceriesAsText,
+    dishesAsText,
     BACKUP_EVERY,
     BACKUP_SNOOZE,
     backupDue,

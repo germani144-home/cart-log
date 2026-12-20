@@ -221,6 +221,13 @@ $('#cdForget').onclick = () => {
 };
 
 // ---------- list UI ----------
+// Share: what's left to buy, in the list's order (by section), as text
+$('#gShare').onclick = () => {
+  const rows = groupByCategory(items.filter((i) => !i.done)).flatMap(([, l]) =>
+    l.map((it) => ({ name: itemName(it), ...itemQuantity(it), note: it.note })),
+  );
+  shareText(groceriesAsText('Groceries', rows), $('#gShare'));
+};
 function itemRowHtml(it) {
   const { amt, unit } = itemQuantity(it);
   const ctl = it.done
@@ -260,6 +267,8 @@ function render() {
         .join('')
     : '<div class="empty">Nothing to buy 🎉<br>Add something above.</div>';
   $('#todoH').textContent = 'To buy' + (todo.length ? ` · ${todo.length}` : '');
+  $('#gShare').hidden = !todo.length;
+  if (!$('#gShare').dataset.busy) $('#gShare').textContent = shareLabel();
   $('#doneHead').hidden = $('#done').hidden = !done.length;
   $('#done').innerHTML = done.map(itemRowHtml).join('');
   $('#doneH').textContent = `In the cart · ${done.length}`;

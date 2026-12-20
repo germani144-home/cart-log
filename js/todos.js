@@ -277,7 +277,7 @@ function renderNote(l) {
     } else setTimeout(renderTodos, 2100 - (Date.now() - noteTypedAt)); // try again once typing has paused
   }
   $('#tdN').textContent = '';
-  if (!$('#tdShare').dataset.busy) $('#tdShare').textContent = navigator.share ? 'Share' : 'Copy';
+  if (!$('#tdShare').dataset.busy) $('#tdShare').textContent = shareLabel();
   noteStatus();
   fitNote();
 }
@@ -301,31 +301,12 @@ window.addEventListener('pagehide', saveNote);
 // ---------- sharing a list ----------
 // Share opens the phone's share sheet (Messages, WhatsApp, Mail, Copy…) with the open to-dos as text; where there is
 // no share sheet, the text is copied instead.
-async function shareTodoList() {
-  const l = currentList(),
-    b = $('#tdShare'),
-    text = isNote(l)
-      ? `${listCardTitle(l)}\n\n${$('#tdNote').value.trim()}`
-      : listAsText(listCardTitle(l), openTodos());
-  if (navigator.share) {
-    try {
-      await navigator.share({ text });
-      return;
-    } catch (e) {
-      if (e.name === 'AbortError') return; // closed the share sheet
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(text);
-    b.dataset.busy = '1';
-    b.textContent = 'Copied ✓';
-    setTimeout(() => {
-      delete b.dataset.busy;
-      renderTodos();
-    }, 1500);
-  } catch {
-    alert('Couldn’t copy the list on this phone.');
-  }
+function shareTodoList() {
+  const l = currentList();
+  shareText(
+    isNote(l) ? `${listCardTitle(l)}\n\n${$('#tdNote').value.trim()}` : listAsText(listCardTitle(l), openTodos()),
+    $('#tdShare'),
+  );
 }
 $('#tdShare').onclick = shareTodoList;
 
@@ -389,7 +370,7 @@ function renderTodos() {
   $('#tdN').textContent = nItems ? ` · ${nItems}` : '';
   $('#tdTip').textContent = open.length > 1 ? 'hold & drag to reorder' : '';
   $('#tdShare').hidden = !nItems;
-  if (!$('#tdShare').dataset.busy) $('#tdShare').textContent = navigator.share ? 'Share' : 'Copy';
+  if (!$('#tdShare').dataset.busy) $('#tdShare').textContent = shareLabel();
   $('#tdDoneCard').hidden = !done.length;
   $('#tdDoneN').textContent = ` · ${done.length}`;
   $('#tdDone').innerHTML = done

@@ -43,7 +43,7 @@
     <div id="main" hidden>
       <header>
         <h1 class="brand">
-          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.9</span>
+          <img src="icon-192.png" width="30" height="30" alt="" />Home log<span class="ver" id="ver">v5.10</span>
         </h1>
         <!-- version: bump together with the cache name in sw.js -->
         <div>
@@ -80,7 +80,7 @@
         </form>
         <div id="chips" class="chips"></div>
 
-        <h2><span id="todoH">To buy</span></h2>
+        <h2><span id="todoH">To buy</span><button class="lnk" id="gShare" type="button" hidden>Share</button></h2>
         <div id="todo" class="list"></div>
 
         <h2 id="doneHead" hidden>
@@ -141,7 +141,8 @@
         <div class="list tdl" style="--c: var(--ds); --t: var(--dst); margin-top: 12px">
           <div class="gh">
             <b id="dsTitle" class="dsT" role="button" tabindex="0" title="Tap to rename"></b
-            ><span class="en" id="dsN"></span><span class="hint" id="dsTip"></span>
+            ><span class="en" id="dsN"></span><span class="hint" id="dsTip"></span
+            ><button class="lnk" id="dsShare" type="button" hidden>Share</button>
           </div>
           <div id="dsList"></div>
         </div>

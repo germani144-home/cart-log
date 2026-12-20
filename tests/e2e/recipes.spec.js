@@ -204,3 +204,31 @@ test('a brand-new list starts with Rachel’s trifle; joining a list adds nothin
   expect(await dishNames(j)).toEqual([]);
   expect(cloud.keys('lists/JOINED22/')).toEqual([]);
 });
+
+test('Share sends the dishes as text: each dish a heading, its ingredients as bullets', async ({ phone, cloud }) => {
+  cloud.docs[`lists/${LIST}/dishes/d1`] = {
+    id: 'd1',
+    name: 'Lasagne',
+    serves: 4,
+    ingredients: [
+      { cid: 'hakket oksekød', da: 'Hakket oksekød', en: 'Minced beef', amt: 500, unit: 'g' },
+      { cid: 'mælk', da: 'Mælk', en: 'Milk', amt: 0.5, unit: 'l' },
+    ],
+    ts: 1,
+  };
+  cloud.docs[`lists/${LIST}/dishes/d2`] = { id: 'd2', name: 'Burger', serves: 2, ingredients: [], ts: 2 };
+  const a = await phone();
+  await a.evaluate(() => {
+    window.__copied = [];
+    navigator.share = undefined;
+    navigator.clipboard.writeText = async (t) => window.__copied.push(t);
+  });
+  await tab(a, 'recipes');
+  await expect(a.locator('#dsShare')).toBeVisible();
+  await a.tap('#dsShare');
+  await expect
+    .poll(() => a.evaluate(() => window.__copied[0]))
+    .toBe(
+      `${await a.locator('#dsTitle').textContent()}\n\nBurger\n\nLasagne (for 4)\n• Hakket oksekød, 500 g\n• Mælk, 0,5 l`,
+    );
+});
