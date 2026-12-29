@@ -161,6 +161,12 @@ $('#qPlus').onclick = () => {
 $('#qMinus').onclick = () => {
   $('#cdAmt').value = formatAmount(stepAmount(parseAmount($('#cdAmt').value), itemDialog.unit, -1));
 };
+// the keyboard's ✓ / Enter in any field of the item dialog saves, like tapping Save
+$('#catDlg').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.isComposing) return;
+  e.preventDefault();
+  if (!$('#cdSave').disabled) $('#cdSave').click();
+});
 $('#cdSave').onclick = () => {
   let da = $('#cdDa').value.trim(),
     en = $('#cdEn').value.trim();

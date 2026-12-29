@@ -260,3 +260,18 @@ test('Share sends what is left to buy as text (not the cart), or copies it where
   await expect(b.locator('#gShare')).toHaveText('Copied ✓');
   expect((await b.evaluate(() => window.__copied))[0]).toBe(text);
 });
+
+test('the keyboard ✓ (Enter) in the item dialog saves, from the note or any other field', async ({ phone, cloud }) => {
+  const a = await phone();
+  await addItem(a, 'jordnøddesmør');
+  await a.tap('#todo .item .txt');
+  await a.fill('#cdNote', 'Coop');
+  await a.press('#cdNote', 'Enter');
+  await expect(a.locator('#catDlg')).toBeHidden();
+  await expect.poll(() => items(cloud)[0]?.note).toBe('Coop');
+  await a.tap('#todo .item .txt');
+  await a.fill('#cdAmt', '3');
+  await a.press('#cdAmt', 'Enter');
+  await expect(a.locator('#catDlg')).toBeHidden();
+  await expect.poll(() => items(cloud)[0]?.amt).toBe(3);
+});

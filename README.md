@@ -16,7 +16,7 @@ Live: https://germani144-home.github.io/cart-log/ (the repo kept its original na
 - List grouped by category, each with its own colour; new categories get a colour picker.
 - Each row shows the Danish name in bold with the English name on the line under it.
 - **Share** next to *To buy* sends what's left to buy as text (`Groceries`, then `• Mælk, 2 l (note)` lines in the list's order; the cart is left out) through the phone's share sheet, or copies it where there is none (the button then reads **Copy**).
-- **Note** on an item, e.g. a size or brand ("Size 6" on diapers): tap the item and fill in Note (up to 20 characters). It shows as a small tag after the name, on both phones. It's for this shopping trip only: it isn't saved to the item database, and an item added again after it was bought starts without one.
+- **Note** on an item, e.g. a size or brand ("Size 6" on diapers): tap the item and fill in Note (up to 20 characters). In that dialog the keyboard's ✓ / Enter saves from any field, like Save. It shows as a small tag after the name, on both phones. It's for this shopping trip only: it isn't saved to the item database, and an item added again after it was bought starts without one.
 - Amount and unit per item (pcs, g, kg, ml, dl, l, pack, can, bottle, bunch) with one-tap − / + right on the row.
 - Tick items into "In the cart", clear them all when you're done shopping.
 
